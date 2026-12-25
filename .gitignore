@@ -1,0 +1,41 @@
+# Course handouts and submission archives
+/PA*_handout.md
+/PA*_handout.pdf
+/*.zip
+
+# Local settings, secrets, and virtual environments
+.DS_Store
+._*
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python and notebook caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Demonstrations, model checkpoints, and experiment outputs
+/data/
+/ckpt/
+/checkpoints/
+/videos/
+/video/
+/runs/
+/logs/
+*.npz
+*.pt
+*.pth
+*.log
+/*.gif
+/*.mp4
+/ppo.csv
+/*_history.json
