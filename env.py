@@ -21,12 +21,14 @@ DT = 0.05  # seconds per env step
 MAX_STEPS = 200  # 10 s episodes
 X_LIMIT = 2.5  # episode ends when the cart leaves |x| <= X_LIMIT (view spans [-3, 3])
 
+
 def parse_state_value(value: str) -> float:
     if value in ("pi", "np.pi"):
         return float(np.pi)
     if value in ("-pi", "-np.pi"):
         return -float(np.pi)
     return float(value)
+
 
 def dynamics(state: torch.Tensor, action: torch.Tensor) -> torch.Tensor:
     """One semi-implicit Euler step. state (..., 4), action (..., 1) -> next state (..., 4)."""
@@ -53,8 +55,7 @@ def reward(state: torch.Tensor, action: torch.Tensor) -> torch.Tensor:
     """Upright bonus in [0, 1] minus small penalties on cart position, spin, and force."""
     x, theta, _, theta_dot = state.unbind(-1)
     upright = (1.0 + torch.cos(theta)) / 2.0
-    # x_penalty = (torch.relu(torch.abs(x) - 1.5))**2  # quadratic penalty outside [-1.5, 1.5], doesn't make evident change.. 
-    return upright - 0.01 * x**2 - 0.001 * theta_dot**2 - 0.001 * action[..., 0] ** 2 
+    return upright - 0.01 * x**2 - 0.001 * theta_dot**2 - 0.001 * action[..., 0] ** 2
 
 
 class CartPoleSwingUp:
@@ -65,7 +66,9 @@ class CartPoleSwingUp:
         self.state = None
         self.t = 0
 
-    def reset(self, seed: int | None = None, initial_state=None, random_init: bool = False) -> torch.Tensor:
+    def reset(
+        self, seed: int | None = None, initial_state=None, random_init: bool = False
+    ) -> torch.Tensor:
         g = torch.Generator()
         g.manual_seed(seed) if seed is not None else g.seed()
         if random_init:
@@ -75,7 +78,7 @@ class CartPoleSwingUp:
             print(f"Random initial state: {self.state.numpy()}", flush=True)
         else:
             if initial_state is None:
-                initial_state = [0.0,np.pi, 0.0,0.0]
+                initial_state = [0.0, np.pi, 0.0, 0.0]
             noise = 0.05 * torch.randn(4, generator=g)
             self.state = torch.tensor(initial_state) + noise
         self.t = 0
@@ -101,7 +104,7 @@ class CartPoleSwingUp:
         # Cart: filled rectangle.
         w, h = int(0.4 * scale), int(0.2 * scale)
         r0, c0 = int(cy - h), int(cx - w)
-        img[max(r0, 0):max(int(cy + h), 0), max(c0, 0):max(int(cx + w), 0)] = (80, 80, 80)
+        img[max(r0, 0) : max(int(cy + h), 0), max(c0, 0) : max(int(cx + w), 0)] = (80, 80, 80)
 
         # Pole: sample points from hinge to tip (length 2 * half length), k px thick.
         k = max(1, n // 128)
@@ -109,5 +112,5 @@ class CartPoleSwingUp:
             c = int(cx + s * np.sin(theta) * scale)
             r = int(cy - s * np.cos(theta) * scale)
             if 0 <= r < n and 0 <= c < n:
-                img[max(r - k, 0):r + k + 1, max(c - k, 0):c + k + 1] = (200, 60, 60)
+                img[max(r - k, 0) : r + k + 1, max(c - k, 0) : c + k + 1] = (200, 60, 60)
         return img

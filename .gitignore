@@ -40,3 +40,4 @@ __pycache__/
 /*.mp4
 /ppo.csv
 /*_history.json
+/artifacts/

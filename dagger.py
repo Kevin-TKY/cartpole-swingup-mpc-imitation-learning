@@ -16,9 +16,6 @@ Coverage of the growing training set can be plotted with --save-coverage (θ–�
     python dagger.py --rounds 5 --episodes-per-round 10 --bc-epochs 20 --epochs 10 --workers 8
     python dagger.py --save-coverage video/dagger_coverage.png
     python dagger.py --save-history ckpt/dagger_history.json   # plot with visualize.py --dagger-history
-
-Student code goes here. Complete the sections marked TODO 4 and TODO 5. Do not
-change function names, argument lists, or return types.
 """
 
 from __future__ import annotations
@@ -36,7 +33,7 @@ import torch
 import torch.nn as nn
 
 from collect import to_gray
-from env import DT, MAX_STEPS, X_LIMIT, CartPoleSwingUp
+from env import DT, X_LIMIT, CartPoleSwingUp
 from il import DEVICE, N_STACK, Encoder, action_head, evaluate, fit, rollout
 from mpc import FOMPC, MPCConfig
 from visualize import evaluate_episodes
@@ -78,25 +75,10 @@ def label_states(states: np.ndarray, mpc_cfg: MPCConfig = MPCConfig()) -> np.nda
     return np.stack(actions, axis=0)  # (T, 1)
 
 
-def dagger_episode(policy, seed: int, beta: float,
-                   mpc_cfg: MPCConfig = MPCConfig()) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    """
-    TODO 4
-    One mixed DAgger episode: query the MPC expert at visited states, optionally mix which
-    policy executes, and always store expert action labels.
-      1. Query the expert for the action at the current state and record the expert label
-         (and the state). Labels are always expert actions, even when the learner executes.
-         Store each label as a numpy array of shape (1,) so the stacked labels are (T, 1).
-      2. Execute the expert with probability `beta`, otherwise the learner.
-      3. Step the environment with the chosen action and update the frame buffer / return.
-
-    Parameter policy: pixel policy, (B, 3, 84, 84) -> (B, 1) actions in [-1, 1]
-    Parameter seed: env reset seed
-    Parameter beta: probability of executing the expert action this step
-    Parameter mpc_cfg: MPC expert settings (horizon, n_iters, ...)
-
-    Returns: gray frames (T, 84, 84), expert actions (T, 1), states (T, 4), episode return
-    """
+def dagger_episode(
+    policy, seed: int, beta: float, mpc_cfg: MPCConfig = MPCConfig()
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """Mix execution policies with probability beta while recording only expert labels."""
     env = CartPoleSwingUp(image_size=84)
     expert = FOMPC(mpc_cfg)
     state, done, total = env.reset(seed=seed), False, 0.0
@@ -104,7 +86,6 @@ def dagger_episode(policy, seed: int, beta: float,
     buf, frames, actions, states = [to_gray(img)] * N_STACK, [], [], []
     while not done:
         frames.append(buf[-1])
-        # TODO 4: implement one DAgger step (expert label, choose action, env step).
         states.append(state)
         expert_action = expert.act(state)
         actions.append(expert_action.detach().cpu().numpy().reshape(1))
@@ -118,12 +99,12 @@ def dagger_episode(policy, seed: int, beta: float,
         state, r, done = env.step(action)
         total += r
         buf.append(to_gray(env.render()))
-        # END TODO 4
     return np.stack(frames), np.stack(actions, axis=0), torch.stack(states).numpy(), total
 
 
-def collect_round(policy, seeds: list[int], beta: float, workers: int,
-                  mpc_cfg: MPCConfig = MPCConfig()):
+def collect_round(
+    policy, seeds: list[int], beta: float, workers: int, mpc_cfg: MPCConfig = MPCConfig()
+):
     """Collect one DAgger round with FOMPC(mpc_cfg) as the expert.
     Returns frames, expert actions, states, and exec returns."""
     if beta == 0.0:
@@ -163,7 +144,9 @@ def _wrap_theta(theta: np.ndarray) -> np.ndarray:
     return np.arctan2(np.sin(theta), np.cos(theta))
 
 
-def plot_state_coverage(batches: list[tuple[str, np.ndarray, float]], path: str, gridsize: int = 35):
+def plot_state_coverage(
+    batches: list[tuple[str, np.ndarray, float]], path: str, gridsize: int = 35
+):
     """Plot how training-state coverage grows across DAgger rounds.
 
     `batches` is [("demos", states, mean_return), ("round 1", states, mean_return), ...]
@@ -178,8 +161,9 @@ def plot_state_coverage(batches: list[tuple[str, np.ndarray, float]], path: str,
     import matplotlib.pyplot as plt
 
     n = len(batches)
-    fig, axes = plt.subplots(2, n, figsize=(3.2 * n, 6.2), sharex="row", sharey="row",
-                             squeeze=False)
+    fig, axes = plt.subplots(
+        2, n, figsize=(3.2 * n, 6.2), sharex="row", sharey="row", squeeze=False
+    )
 
     # Shared axis limits from the full aggregated set so panels are comparable.
     all_states = np.concatenate([s for _, s, _ in batches], axis=0)
@@ -196,10 +180,18 @@ def plot_state_coverage(batches: list[tuple[str, np.ndarray, float]], path: str,
         x, thdot = cum[:, 0], cum[:, 3]
 
         ax_phase, ax_cart = axes[0, col], axes[1, col]
-        ax_phase.hexbin(th, thdot, gridsize=gridsize, extent=extent_phase,
-                        cmap="viridis", mincnt=1, linewidths=0.0)
-        ax_cart.hexbin(x, th, gridsize=gridsize, extent=extent_cart,
-                       cmap="viridis", mincnt=1, linewidths=0.0)
+        ax_phase.hexbin(
+            th,
+            thdot,
+            gridsize=gridsize,
+            extent=extent_phase,
+            cmap="viridis",
+            mincnt=1,
+            linewidths=0.0,
+        )
+        ax_cart.hexbin(
+            x, th, gridsize=gridsize, extent=extent_cart, cmap="viridis", mincnt=1, linewidths=0.0
+        )
 
         for ax in (ax_phase, ax_cart):
             ax.axhline(0.0, color="w", lw=0.6, alpha=0.5)
@@ -224,11 +216,24 @@ def plot_state_coverage(batches: list[tuple[str, np.ndarray, float]], path: str,
     plt.close(fig)
 
 
-def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
-         n_iters: int = MPCConfig.n_iters, rounds: int = 5, episodes_per_round: int = 10,
-         bc_epochs: int = 20, epochs: int = 10, beta: float = 0.0, workers: int = 8,
-         lr: float = 1e-3, n_eval: int = 5, save: str | None = None, save_gif: str | None = None,
-         save_coverage: str | None = None, seed: int = 0, save_history: str | None = None) -> nn.Module:
+def main(
+    data: str = "data/mpc_demos.npz",
+    horizon: int = MPCConfig.horizon,
+    n_iters: int = MPCConfig.n_iters,
+    rounds: int = 5,
+    episodes_per_round: int = 10,
+    bc_epochs: int = 20,
+    epochs: int = 10,
+    beta: float = 0.0,
+    workers: int = 8,
+    lr: float = 1e-3,
+    n_eval: int = 5,
+    save: str | None = None,
+    save_gif: str | None = None,
+    save_coverage: str | None = None,
+    seed: int = 0,
+    save_history: str | None = None,
+) -> nn.Module:
     """Train a DAgger pixel policy on demos in `data` (optionally save it and a gif). Returns the policy.
 
     `horizon` / `n_iters` configure the FOMPC expert that labels DAgger states; use the same
@@ -243,16 +248,18 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
     # Load each NPZ array once. Indexing demos["frames"][i] inside a comprehension
     # re-reads the full array every iteration; each slice keeps its base alive (~30 GiB).
     with np.load(data) as demos:
-        n_eps = demos["actions"].shape[0]
         frames_arr, actions_arr = demos["frames"], demos["actions"]
+        n_eps = len(actions_arr)
         demo_states = demos["states"].reshape(-1, 4).astype(np.float32)
         demo_return = float(demos["returns"].mean())
     # Keep demos as a list of episodes so we can append variable-length DAgger trajectories.
     frame_eps = [frames_arr[i] for i in range(n_eps)]
     action_eps = [actions_arr[i] for i in range(n_eps)]
     frames, idx, actions, lengths = tensors_from_dataset(frame_eps, action_eps)
-    print(f"init: {n_eps} demo episodes, {len(idx)} samples, "
-          f"MPC return={demo_return:.1f}, expert horizon={horizon} n_iters={n_iters}, device={DEVICE}")
+    print(
+        f"init: {n_eps} demo episodes, {len(idx)} samples, "
+        f"MPC return={demo_return:.1f}, expert horizon={horizon} n_iters={n_iters}, device={DEVICE}"
+    )
 
     # One (label, states, mean_return) batch per aggregation stage for --save-coverage.
     coverage_batches: list[tuple[str, np.ndarray, float]] = [
@@ -265,21 +272,35 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
     def log(tag: str):
         def _log(epoch, loss):
             ret, length, upright = evaluate(policy, n_eval)
-            print(f"[{tag}] epoch={epoch:3d} mse={loss:.4f} time={time.perf_counter() - start:.0f}s "
-                  f"eval_return={ret:.1f} steps={length:.0f} upright={upright:.2f}", flush=True)
+            print(
+                f"[{tag}] epoch={epoch:3d} mse={loss:.4f} time={time.perf_counter() - start:.0f}s "
+                f"eval_return={ret:.1f} steps={length:.0f} upright={upright:.2f}",
+                flush=True,
+            )
+
         return _log
 
     # Per-round evaluation (round 0 = BC warm start) for visualize.plot_dagger_curve.
-    history = {"beta": beta, "horizon": horizon, "n_iters": n_iters,
-               "round": [], "return": [], "upright": [], "length": []}
+    history = {
+        "beta": beta,
+        "horizon": horizon,
+        "n_iters": n_iters,
+        "round": [],
+        "return": [],
+        "upright": [],
+        "length": [],
+    }
 
     def record(round_i: int):
         stats = evaluate_episodes(policy, n_eval)
         history["round"].append(round_i)
         for key in ("return", "upright", "length"):
             history[key].append(stats[key].tolist())
-        print(f"[eval] round={round_i} return={stats['return'].mean():.1f}±{stats['return'].std():.1f} "
-              f"upright={stats['upright'].mean():.2f}±{stats['upright'].std():.2f}", flush=True)
+        print(
+            f"[eval] round={round_i} return={stats['return'].mean():.1f}±{stats['return'].std():.1f} "
+            f"upright={stats['upright'].mean():.2f}±{stats['upright'].std():.2f}",
+            flush=True,
+        )
 
     # Warm-start with behavior cloning on the expert demos.
     fit(policy, policy.parameters(), frames, idx, actions, bc_epochs, lr, on_epoch=log("bc"))
@@ -289,14 +310,7 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
     for round_i in range(1, rounds + 1):
         seeds = list(range(next_seed, next_seed + episodes_per_round))
         next_seed += episodes_per_round
-        # TODO 5: one DAgger aggregation round.
-        #   1. Collect labeled trajectories under the current policy with collect_round, passing
-        #      `mpc_cfg` as the expert and the decayed mixing probability beta_k = beta ** round_i
-        #      (0 when beta == 0, i.e. the learner always executes).
-        #   2. Aggregate the new (frames, expert actions) into the dataset.
-        #   3. Optionally record this round in coverage_batches for --save-coverage.
-        #   4. Retrain / fine-tune the policy on the aggregated dataset.
-        beta_k = beta ** round_i
+        beta_k = beta**round_i
         new_frames, new_actions, new_states, returns = collect_round(
             policy, seeds, beta_k, workers, mpc_cfg
         )
@@ -308,15 +322,24 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
             )
 
         frames, idx, actions, lengths = tensors_from_dataset(frame_eps, action_eps)
-        fit(policy, policy.parameters(), frames, idx, actions, epochs, lr, on_epoch=log(f"dagger {round_i}"))
-        # END TODO 5
+        fit(
+            policy,
+            policy.parameters(),
+            frames,
+            idx,
+            actions,
+            epochs,
+            lr,
+            on_epoch=log(f"dagger {round_i}"),
+        )
 
-        record(round_i)  # evaluate the retrained policy (provided; keep this after your code)
+        record(round_i)
 
     ret, length, upright = evaluate(policy, n_eval)
     print(f"final eval_return={ret:.1f} steps={length:.0f} upright={upright:.2f}")
 
     if save:
+        os.makedirs(os.path.dirname(save) or ".", exist_ok=True)
         torch.save(policy.state_dict(), save)
     if save_history:
         os.makedirs(os.path.dirname(save_history) or ".", exist_ok=True)
@@ -324,12 +347,14 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
             json.dump(history, f)
         print(f"saved {save_history}")
     if save_coverage:
+        os.makedirs(os.path.dirname(save_coverage) or ".", exist_ok=True)
         plot_state_coverage(coverage_batches, save_coverage)
         print(f"saved {save_coverage}")
     if save_gif:
+        os.makedirs(os.path.dirname(save_gif) or ".", exist_ok=True)
         gif_frames = []
         rollout(policy, seed=10_000, frames=gif_frames)
-        imageio.mimsave(save_gif, gif_frames, fps=round(1 / DT), loop=0)
+        imageio.mimsave(save_gif, gif_frames, duration=round(1000 * DT), loop=0)
         print(f"saved {save_gif}")
     return policy.eval()
 
@@ -337,25 +362,61 @@ def main(data: str = "data/mpc_demos.npz", horizon: int = MPCConfig.horizon,
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=str, default="data/mpc_demos.npz")
-    parser.add_argument("--horizon", type=int, default=MPCConfig.horizon, help="MPC expert planning horizon")
-    parser.add_argument("--n-iters", type=int, default=MPCConfig.n_iters, help="MPC expert gradient steps per control step")
+    parser.add_argument(
+        "--horizon", type=int, default=MPCConfig.horizon, help="MPC expert planning horizon"
+    )
+    parser.add_argument(
+        "--n-iters",
+        type=int,
+        default=MPCConfig.n_iters,
+        help="MPC expert gradient steps per control step",
+    )
     parser.add_argument("--rounds", type=int, default=5, help="number of DAgger aggregation rounds")
     parser.add_argument("--episodes-per-round", type=int, default=10)
     parser.add_argument("--bc-epochs", type=int, default=20, help="initial behavior-cloning epochs")
     parser.add_argument("--epochs", type=int, default=10, help="training epochs after each round")
-    parser.add_argument("--beta", type=float, default=0.0,
-                        help="initial expert-mix probability; decays as beta**round (0 = pure learner)")
+    parser.add_argument(
+        "--beta",
+        type=float,
+        default=0.0,
+        help="initial expert-mix probability; decays as beta**round (0 = pure learner)",
+    )
     parser.add_argument("--workers", type=int, default=8, help="MPC labeling workers when --beta 0")
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--n-eval", type=int, default=5)
     parser.add_argument("--save", type=str, default=None, help="path for the policy state_dict")
-    parser.add_argument("--save-gif", type=str, default=None, help="gif of the final policy on the first eval seed")
-    parser.add_argument("--save-coverage", type=str, default=None,
-                        help="png of cumulative (θ, θ̇) / (x, θ) coverage across DAgger rounds")
+    parser.add_argument(
+        "--save-gif", type=str, default=None, help="gif of the final policy on the first eval seed"
+    )
+    parser.add_argument(
+        "--save-coverage",
+        type=str,
+        default=None,
+        help="png of cumulative (θ, θ̇) / (x, θ) coverage across DAgger rounds",
+    )
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--save-history", type=str, default=None,
-                        help="json of per-round eval return / upright (plot with visualize.py --dagger-history)")
+    parser.add_argument(
+        "--save-history",
+        type=str,
+        default=None,
+        help="json of per-round eval return / upright (plot with visualize.py --dagger-history)",
+    )
     args = parser.parse_args()
-    main(args.data, args.horizon, args.n_iters, args.rounds, args.episodes_per_round, args.bc_epochs,
-         args.epochs, args.beta, args.workers, args.lr, args.n_eval, args.save, args.save_gif,
-         args.save_coverage, args.seed, args.save_history)
+    main(
+        args.data,
+        args.horizon,
+        args.n_iters,
+        args.rounds,
+        args.episodes_per_round,
+        args.bc_epochs,
+        args.epochs,
+        args.beta,
+        args.workers,
+        args.lr,
+        args.n_eval,
+        args.save,
+        args.save_gif,
+        args.save_coverage,
+        args.seed,
+        args.save_history,
+    )

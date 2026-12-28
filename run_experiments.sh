@@ -8,15 +8,11 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --resume ) ]]; then
     exit 2
 fi
 
-PYTHON="$PWD/.venv/bin/python"
-if [[ ! -x "$PYTHON" ]]; then
-    echo "Cannot find the project interpreter: $PYTHON" >&2
-    exit 1
+if [[ -z "${PYTHON:-}" && -x .venv/bin/python ]]; then
+    PYTHON="$PWD/.venv/bin/python"
 fi
-sdk=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
-if [[ -d "$sdk" ]]; then
-    export SDKROOT="$sdk"
-fi
+PYTHON="${PYTHON:-python3}"
+WORKERS="${WORKERS:-8}"
 export MPLBACKEND=Agg
 mkdir -p data ckpt videos logs
 
@@ -126,7 +122,7 @@ fig.savefig("videos/mpc_initial_states.png", dpi=200)
 PY
 
 echo "[3/10] Collect 150 MPC demonstrations"
-run_logged collect collect.py "${mpc_args[@]}" --episodes 150 --workers 8 --out data/mpc_demos.npz
+run_logged collect collect.py "${mpc_args[@]}" --episodes 150 --workers "$WORKERS" --out data/mpc_demos.npz
 "$PYTHON" - <<'PY'
 import numpy as np
 with np.load("data/mpc_demos.npz") as data:
@@ -165,7 +161,7 @@ for b in 0 0.5 0.8; do
         name="dagger_b${b}_r$k"
         run_logged "$name" dagger.py --data data/mpc_demos.npz "${mpc_args[@]}" \
             --beta "$b" --rounds "$k" --episodes-per-round 10 --bc-epochs 30 --epochs 10 \
-            --workers 8 --lr 0.001 --n-eval 5 --seed 0 --save "ckpt/$name.pt" \
+            --workers "$WORKERS" --lr 0.001 --n-eval 5 --seed 0 --save "ckpt/$name.pt" \
             --save-gif "videos/$name.gif" --save-coverage "videos/${name}_coverage.png" \
             --save-history "ckpt/${name}_history.json"
     done
@@ -228,7 +224,7 @@ for name in ["ppo_clip", "ppo_kl", "ppo_dagger"]:
     for ax, key in zip(axes, ["eval_return", "upright"]):
         ax.plot(steps, [float(row[key]) for row in history], label=name)
 for ax, title, target in zip(axes, ["Episode Return", "Upright Fraction"], [170, 0.8]):
-    ax.axhline(target, color="red", linestyle="--", label="Bonus threshold")
+    ax.axhline(target, color="red", linestyle="--", label="Course target")
     ax.set_xlabel("Environment steps")
     ax.set_ylabel(title)
     ax.legend()
@@ -271,9 +267,10 @@ PY
 echo "[10/10] Results"
 for report in mpc_sweep dagger_sweep final_metrics ppo_metrics; do
     echo "videos/$report.csv"
-    column -s, -t < "videos/$report.csv"
+    if command -v column >/dev/null; then
+        column -s, -t < "videos/$report.csv"
+    else
+        cat "videos/$report.csv"
+    fi
 done
 echo "Finished. Results: $PWD/videos"
-if [[ "$OSTYPE" == darwin* && -t 1 ]]; then
-    open videos || echo "Open $PWD/videos to see the results."
-fi
