@@ -1,0 +1,4 @@
+method,episodes,return_mean,return_std,upright_mean,upright_std,length_mean,length_std,ms_per_step_mean,ms_per_step_std
+MPC H=30 N=40,10,179.5584,0.1601,0.8620,0.0033,200.0000,0.0000,5.1555,0.0291
+BC bc,10,49.9064,23.9343,0.0660,0.0262,113.3000,47.5375,0.5196,0.0126
+DAgger dagger_b0.5_r8,10,133.2908,15.5816,0.3865,0.1055,193.4000,13.8000,0.5118,0.0041
