@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="364" viewBox="0 0 1100 364" role="img" aria-labelledby="title description">
+  <title id="title">Mean validation return in the MPC and DAgger sweeps</title>
+  <desc id="description">Five common initial conditions per configuration. MPC peaks at 179.60 with H=30 and 40 updates. DAgger peaks at 143.83 with beta=0.5 and eight rounds.</desc>
+  <rect width="1100" height="364" rx="15" fill="#f5f8fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#162e48">
+    <text x="32" y="40" font-size="23" font-weight="bold">Mean validation return</text>
+    <text x="1068" y="39" font-size="17" text-anchor="end" fill="#475d76">Five starts per setting  ·  Seeds 10000–10004</text>
+    <path d="M32 58H1068 M550 78V333" stroke="#ced9e6"/>
+    <g transform="translate(32,0)" font-size="18" text-anchor="middle">
+      <text y="95" text-anchor="start" font-weight="bold" font-size="21">MPC</text>
+      <text x="493" y="95" text-anchor="end" fill="#475d76">Horizon × Adam updates</text>
+      <text x="160" y="133">5 updates</text>
+      <text x="76" y="182" text-anchor="end">H = 20</text>
+      <rect x="98" y="149" width="124" height="54" rx="6" fill="rgb(201,222,229)"/>
+      <text x="160" y="183" font-size="21" fill="#102d47">24.14</text>
+      <rect x="232" y="149" width="124" height="54" rx="6" fill="rgb(199,220,228)"/>
+      <text x="294" y="183" font-size="21" fill="#102d47">25.46</text>
+      <rect x="366" y="149" width="124" height="54" rx="6" fill="rgb(198,220,227)"/>
+      <text x="428" y="183" font-size="21" fill="#102d47">26.37</text>
+      <text x="294" y="133">20 updates</text>
+      <text x="76" y="246" text-anchor="end">H = 25</text>
+      <rect x="98" y="213" width="124" height="54" rx="6" fill="rgb(203,223,230)"/>
+      <text x="160" y="247" font-size="21" fill="#102d47">22.61</text>
+      <rect x="232" y="213" width="124" height="54" rx="6" fill="rgb(49,113,131)"/>
+      <text x="294" y="247" font-size="21" fill="#fff">146.59</text>
+      <rect x="366" y="213" width="124" height="54" rx="6" fill="rgb(9,84,105)"/>
+      <text x="428" y="247" font-size="21" fill="#fff">179.26</text>
+      <text x="428" y="133">40 updates</text>
+      <text x="76" y="310" text-anchor="end">H = 30</text>
+      <rect x="98" y="277" width="124" height="54" rx="6" fill="rgb(206,225,232)"/>
+      <text x="160" y="311" font-size="21" fill="#102d47">19.92</text>
+      <rect x="232" y="277" width="124" height="54" rx="6" fill="rgb(180,207,215)"/>
+      <text x="294" y="311" font-size="21" fill="#102d47">41.05</text>
+      <rect x="366" y="277" width="124" height="54" rx="6" fill="rgb(8,83,104)" stroke="#d26316" stroke-width="4"/>
+      <text x="428" y="311" font-size="21" fill="#fff" font-weight="bold">179.60</text>
+    </g>
+    <g transform="translate(572,0)" font-size="18" text-anchor="middle">
+      <text y="95" text-anchor="start" font-weight="bold" font-size="21">DAgger</text>
+      <text x="493" y="95" text-anchor="end" fill="#475d76">Mixing base × rounds</text>
+      <text x="160" y="133">3 rounds</text>
+      <text x="76" y="182" text-anchor="end">β = 0</text>
+      <rect x="98" y="149" width="124" height="54" rx="6" fill="rgb(107,154,168)"/>
+      <text x="160" y="183" font-size="21" fill="#0b2238">100.24</text>
+      <rect x="232" y="149" width="124" height="54" rx="6" fill="rgb(70,128,144)"/>
+      <text x="294" y="183" font-size="21" fill="#fff">129.62</text>
+      <rect x="366" y="149" width="124" height="54" rx="6" fill="rgb(67,126,142)"/>
+      <text x="428" y="183" font-size="21" fill="#fff">131.97</text>
+      <text x="294" y="133">5 rounds</text>
+      <text x="76" y="246" text-anchor="end">β = 0.5</text>
+      <rect x="98" y="213" width="124" height="54" rx="6" fill="rgb(97,147,162)"/>
+      <text x="160" y="247" font-size="21" fill="#0b2238">107.82</text>
+      <rect x="232" y="213" width="124" height="54" rx="6" fill="rgb(92,144,159)"/>
+      <text x="294" y="247" font-size="21" fill="#0b2238">111.83</text>
+      <rect x="366" y="213" width="124" height="54" rx="6" fill="rgb(53,115,133)" stroke="#d26316" stroke-width="4"/>
+      <text x="428" y="247" font-size="21" fill="#fff" font-weight="bold">143.83</text>
+      <text x="428" y="133">8 rounds</text>
+      <text x="76" y="310" text-anchor="end">β = 0.8</text>
+      <rect x="98" y="277" width="124" height="54" rx="6" fill="rgb(102,151,165)"/>
+      <text x="160" y="311" font-size="21" fill="#0b2238">103.76</text>
+      <rect x="232" y="277" width="124" height="54" rx="6" fill="rgb(147,183,194)"/>
+      <text x="294" y="311" font-size="21" fill="#102d47">67.76</text>
+      <rect x="366" y="277" width="124" height="54" rx="6" fill="rgb(75,131,147)"/>
+      <text x="428" y="311" font-size="21" fill="#fff">126.18</text>
+    </g>
+  </g>
+</svg>
