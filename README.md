@@ -32,7 +32,9 @@ DAgger kept the cart on the track for **9.67 of 10 seconds** on average. The pol
 
 DAgger earned **2.67× BC’s return** with additional labels and training. Fine-tuning DAgger with clipped PPO reduced its return to **59.15**. On validation starts, most of the drop had already occurred by the first evaluation after training began.
 
-Each learned policy was trained once with seed 0 and evaluated on the same ten starts (seeds 20000–20009). Action timings on an Apple M5 Max use CPU for MPC and MPS for the networks, excluding rendering and simulation.
+A separate ablation showed that sharing the visual encoder can degrade the learned control policy. PPO clips only the policy objective, so the critic can still change the visual features the actor relies on while learning to predict returns. I fine-tuned a retrained DAgger policy with five PPO seeds. Blocking gradients from the critic to the encoder raised the mean validation return at 10,240 environment steps from **107.57** to **133.18**.
+
+In the original comparison, each learned policy was trained once with seed 0 and evaluated on the same ten starts (seeds 20000–20009). Action timings on an Apple M5 Max use CPU for MPC and MPS for the networks, excluding rendering and simulation.
 
 [Full results and limitations](docs/experiments.md) · [Explore the numbers](analysis.ipynb)
 
